@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="攒分旅行">
+<meta name="theme-color" content="#1565C0">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>🌟 攒分去北京！</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sky: #4fc3f7; --sun: #FFD600; --green: #66BB6A; --red: #EF5350;
+  --purple: #AB47BC; --orange: #FFA726; --bg: #E3F2FD; --card: #ffffff;
+  --text: #1a237e; --radius: 20px; --shadow: 0 4px 20px rgba(79,195,247,0.18);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: 'Noto Sans SC', sans-serif; background: var(--bg); min-height: 100vh; color: var(--text); overflow-x: hidden; }
+
+/* topbar */
+.topbar { background: linear-gradient(135deg,#1565C0 0%,#0288D1 60%,#4fc3f7 100%); padding: calc(18px + env(safe-area-inset-top)) 20px 14px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: 0 3px 16px rgba(2,136,209,.25); }
+.topbar-title { font-family:'Nunito',sans-serif; font-size: 22px; font-weight: 900; color:#fff; text-shadow:0 2px 6px rgba(0,0,0,.2); }
+.topbar-total { background:var(--sun); color:#6d4c00; font-family:'Nunito',sans-serif; font-weight:900; font-size:18px; padding:6px 16px; border-radius:30px; box-shadow:0 2px 8px rgba(0,0,0,.15); }
+
+/* nav */
+.nav { display:flex; background:#fff; border-bottom:2px solid #e3f2fd; overflow-x:auto; scrollbar-width:none; }
+.nav::-webkit-scrollbar { display:none; }
+.nav-btn { flex:1; min-width:68px; padding:13px 4px 11px; border:none; background:none; font-family:'Noto Sans SC',sans-serif; font-size:12px; font-weight:700; color:#90a4ae; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:3px; border-bottom:3px solid transparent; transition:all .2s; }
+.nav-btn .nav-icon { font-size:19px; }
+.nav-btn.active { color:#1565C0; border-bottom-color:#1565C0; }
+
+/* pages */
+.page { display:none; padding:16px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+.page.active { display:block; }
+
+/* cards */
+.card { background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px; margin-bottom:14px; }
+.card-title { font-family:'Nunito',sans-serif; font-size:17px; font-weight:900; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+
+/* progress */
+.progress-wrap { background:#e3f2fd; border-radius:30px; height:28px; overflow:hidden; margin:8px 0; }
+.progress-fill { height:100%; background:linear-gradient(90deg,#42A5F5,#FFD600 80%,#66BB6A); border-radius:30px; transition:width .8s cubic-bezier(.34,1.56,.64,1); position:relative; }
+.progress-fill::after { content:'✈️'; position:absolute; right:-8px; top:50%; transform:translateY(-50%); font-size:18px; }
+.progress-label { display:flex; justify-content:space-between; font-size:13px; font-weight:700; color:#5c6bc0; margin-top:6px; }
+
+/* today summary */
+.today-pts { display:flex; align-items:center; justify-content:space-between; background:linear-gradient(135deg,#E3F2FD,#fff); border-radius:14px; padding:14px 18px; margin-bottom:12px; border:2px solid #bbdefb; }
+.today-big { font-family:'Nunito',sans-serif; font-size:42px; font-weight:900; color:#1565C0; line-height:1; }
+.today-sub { font-size:13px; color:#78909c; margin-top:2px; }
+.today-cap { font-size:13px; font-weight:700; color:#fff; background:var(--orange); border-radius:20px; padding:6px 14px; }
+
+/* section head */
+.section-head { font-family:'Nunito',sans-serif; font-size:15px; font-weight:900; color:#fff; padding:8px 14px; border-radius:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; }
+.section-head .cap { font-size:12px; font-weight:700; opacity:.85; }
+
+/* task rows */
+.task-row { display:flex; align-items:center; gap:12px; padding:11px 6px; border-bottom:1px solid #f0f4f8; cursor:pointer; user-select:none; border-radius:8px; transition:background .15s; }
+.task-row:last-child { border-bottom:none; }
+.task-row:active { background:#f0f8ff; }
+.task-check { width:28px; height:28px; border-radius:50%; border:2.5px solid #b0bec5; display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0; transition:all .2s; background:#fff; }
+.task-row.checked .task-check { background:var(--green); border-color:var(--green); color:#fff; transform:scale(1.1); }
+.task-row.deduct .task-check { background:var(--red); border-color:var(--red); color:#fff; }
+.task-label { flex:1; font-size:14.5px; font-weight:500; }
+.task-pts { font-family:'Nunito',sans-serif; font-size:15px; font-weight:900; color:var(--green); white-space:nowrap; }
+.task-pts.neg { color:var(--red); }
+
+/* school input */
+.school-input-row { display:flex; align-items:center; gap:10px; padding:8px 6px; }
+.school-input-row input { flex:1; border:2.5px solid #bbdefb; border-radius:12px; padding:10px 14px; font-size:20px; font-family:'Nunito',sans-serif; font-weight:900; color:#1565C0; text-align:center; outline:none; }
+.school-input-row input:focus { border-color:var(--sky); }
+.pts-label { font-weight:700; font-size:13px; color:#78909c; }
+
+/* ── FLEXIBLE TASKS ── */
+.flex-add-row { display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
+.flex-input { border:2px solid #ffe0b2; border-radius:12px; padding:9px 12px; font-size:14px; outline:none; font-family:'Noto Sans SC',sans-serif; background:#fff; transition:border .2s; }
+.flex-input:focus { border-color:var(--orange); }
+.flex-input.desc { flex:2; min-width:120px; }
+.flex-input.pts-in { flex:1; min-width:60px; max-width:80px; text-align:center; font-family:'Nunito',sans-serif; font-weight:900; font-size:16px; color:#e65100; }
+.flex-add-btn { background:var(--orange); color:#fff; border:none; border-radius:12px; padding:9px 16px; font-family:'Nunito',sans-serif; font-weight:900; font-size:16px; cursor:pointer; white-space:nowrap; }
+.flex-add-btn:active { opacity:.85; }
+
+.flex-task-row { display:flex; align-items:center; gap:10px; padding:10px 6px; border-bottom:1px solid #fff3e0; border-radius:8px; cursor:pointer; transition:background .15s; }
+.flex-task-row:last-child { border-bottom:none; }
+.flex-task-row:active { background:#fff8f0; }
+.flex-del { background:none; border:none; color:#ffab91; font-size:18px; cursor:pointer; padding:2px 4px; flex-shrink:0; }
+.flex-del:active { color:var(--red); }
+
+/* approve */
+.approve-btn { width:100%; padding:16px; background:linear-gradient(135deg,#43A047,#66BB6A); color:#fff; border:none; border-radius:16px; font-family:'Nunito',sans-serif; font-size:18px; font-weight:900; cursor:pointer; box-shadow:0 4px 14px rgba(67,160,71,.35); transition:transform .15s; display:flex; align-items:center; justify-content:center; gap:8px; margin-top:4px; }
+.approve-btn:active { transform:scale(.97); }
+.approved-badge { text-align:center; padding:14px; font-family:'Nunito',sans-serif; font-size:16px; font-weight:900; color:var(--green); background:#f1f8e9; border-radius:14px; border:2px solid #c8e6c9; margin-top:4px; }
+
+/* history */
+.hist-row { display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid #f0f4f8; font-size:14px; }
+.hist-row:last-child { border-bottom:none; }
+.hist-date { font-weight:700; color:#546e7a; }
+.hist-note { font-size:11px; color:#90a4ae; }
+.hist-earn { color:var(--green); font-weight:700; font-family:'Nunito',sans-serif; }
+.hist-deduct { color:var(--red); font-weight:700; font-family:'Nunito',sans-serif; }
+.hist-bal { color:#1565C0; font-weight:900; font-family:'Nunito',sans-serif; font-size:16px; }
+
+/* goal */
+.goal-hero { text-align:center; padding:20px 10px; }
+.goal-emoji { font-size:72px; margin-bottom:8px; animation:bounce 2s ease-in-out infinite; }
+@keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+.goal-title { font-family:'Nunito',sans-serif; font-size:26px; font-weight:900; color:#1565C0; margin-bottom:4px; }
+.goal-sub { font-size:14px; color:#78909c; }
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:4px; }
+.stat-box { border-radius:16px; padding:16px; text-align:center; }
+.stat-box .stat-num { font-family:'Nunito',sans-serif; font-size:28px; font-weight:900; line-height:1; }
+.stat-box .stat-label { font-size:12px; font-weight:700; margin-top:4px; opacity:.8; }
+.eta-box { background:linear-gradient(135deg,#FFF9C4,#FFF3E0); border:2px solid #FFD600; border-radius:16px; padding:16px 18px; text-align:center; }
+.eta-box .eta-title { font-size:13px; font-weight:700; color:#f57f17; margin-bottom:6px; }
+.eta-box .eta-date { font-family:'Nunito',sans-serif; font-size:24px; font-weight:900; color:#e65100; }
+.eta-box .eta-days { font-size:13px; color:#78909c; margin-top:4px; }
+.badge-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.badge { background:#E3F2FD; color:#1565C0; border-radius:20px; padding:4px 12px; font-size:13px; font-weight:700; }
+
+/* init modal */
+.modal-overlay { position:fixed; inset:0; background:rgba(21,101,192,.45); z-index:500; display:flex; align-items:center; justify-content:center; padding:20px; }
+.modal-box { background:#fff; border-radius:24px; padding:28px 24px; max-width:360px; width:100%; box-shadow:0 8px 40px rgba(0,0,0,.2); }
+.modal-title { font-family:'Nunito',sans-serif; font-size:22px; font-weight:900; color:#1565C0; margin-bottom:8px; text-align:center; }
+.modal-sub { font-size:13px; color:#78909c; text-align:center; margin-bottom:20px; line-height:1.5; }
+.modal-input { width:100%; border:2.5px solid #bbdefb; border-radius:14px; padding:14px; font-size:28px; font-family:'Nunito',sans-serif; font-weight:900; color:#1565C0; text-align:center; outline:none; margin-bottom:14px; }
+.modal-input:focus { border-color:#4fc3f7; }
+.modal-btn { width:100%; padding:15px; background:linear-gradient(135deg,#1565C0,#0288D1); color:#fff; border:none; border-radius:14px; font-family:'Nunito',sans-serif; font-size:18px; font-weight:900; cursor:pointer; }
+
+/* form inputs generic */
+.form-input { border:2px solid #bbdefb; border-radius:12px; padding:10px 14px; font-size:15px; outline:none; font-family:'Noto Sans SC',sans-serif; width:100%; }
+.form-input:focus { border-color:var(--sky); }
+
+/* toast */
+.toast { position:fixed; bottom:80px; left:50%; transform:translateX(-50%) translateY(20px); background:#1565C0; color:#fff; padding:12px 24px; border-radius:30px; font-family:'Nunito',sans-serif; font-weight:800; font-size:16px; opacity:0; pointer-events:none; transition:all .3s; z-index:999; white-space:nowrap; box-shadow:0 4px 20px rgba(21,101,192,.4); }
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* confetti */
+.celebrate { position:fixed; inset:0; pointer-events:none; z-index:998; overflow:hidden; }
+.confetti { position:absolute; width:12px; height:12px; border-radius:2px; animation:fall linear forwards; }
+@keyframes fall { 0%{transform:translateY(-20px) rotate(0deg);opacity:1} 100%{transform:translateY(110vh) rotate(720deg);opacity:0} }
+
+.empty-msg { text-align:center; color:#90a4ae; font-size:14px; padding:24px 0; }
+</style>
+</head>
+<body>
+
+<!-- Init modal (shown on first launch) -->
+<div class="modal-overlay" id="initModal" style="display:none">
+  <div class="modal-box">
+    <div style="font-size:48px;text-align:center;margin-bottom:8px">🌟</div>
+    <div class="modal-title">欢迎！攒分去北京</div>
+    <div class="modal-sub">孩子之前已经有积分了吗？<br>请输入当前已有积分（没有填 0）</div>
+    <input class="modal-input" type="number" id="initPts" placeholder="例如：1200" min="0" max="5000">
+    <div style="font-size:12px;color:#90a4ae;text-align:center;margin-bottom:16px">只需设置一次，之后每日自动累计</div>
+    <button class="modal-btn" onclick="initPoints()">🚀 开始记录！</button>
+  </div>
+</div>
+
+<!-- Topbar -->
+<div class="topbar">
+  <div class="topbar-title">🌟 攒分去北京</div>
+  <div class="topbar-total" id="topTotal">0 分</div>
+</div>
+
+<!-- Nav -->
+<nav class="nav">
+  <button class="nav-btn active" onclick="showPage('today',this)"><span class="nav-icon">📋</span>今日任务</button>
+  <button class="nav-btn" onclick="showPage('goal',this)"><span class="nav-icon">🎯</span>目标</button>
+  <button class="nav-btn" onclick="showPage('history',this)"><span class="nav-icon">📒</span>记录</button>
+  <button class="nav-btn" onclick="showPage('parent',this)"><span class="nav-icon">👨‍👩‍👧</span>家长</button>
+</nav>
+
+<!-- ════ PAGE: TODAY ════ -->
+<div class="page active" id="page-today">
+
+  <div class="card">
+    <div class="today-pts">
+      <div>
+        <div class="today-big" id="todayPts">0</div>
+        <div class="today-sub">今日已得积分</div>
+      </div>
+      <div style="text-align:right">
+        <div class="today-cap">上限 30 分</div>
+        <div style="font-size:12px;color:#90a4ae;margin-top:4px" id="todayDate"></div>
+      </div>
+    </div>
+    <div style="font-size:13px;font-weight:700;color:#5c6bc0;margin-bottom:4px">🏆 北京旅行进度</div>
+    <div class="progress-wrap">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+    <div class="progress-label">
+      <span id="progressCur">0 分</span><span>目标 5000 分</span>
+    </div>
+  </div>
+
+  <!-- 1. 学习 -->
+  <div class="card">
+    <div class="section-head" style="background:linear-gradient(135deg,#5C6BC0,#7986CB)">📚 学习任务 <span class="cap">上限 12 分</span></div>
+    <div id="tasks-study"></div>
+  </div>
+
+  <!-- 2. 在校 -->
+  <div class="card">
+    <div class="section-head" style="background:linear-gradient(135deg,#0288D1,#4fc3f7)">🏫 在校表现 <span class="cap">上限 6 分</span></div>
+    <div class="school-input-row">
+      <input type="number" id="schoolPts" min="0" max="6" placeholder="0" oninput="onSchoolChange()">
+      <span class="pts-label">今日在校得分（最高6分）</span>
+    </div>
+  </div>
+
+  <!-- 3. 品德 -->
+  <div class="card">
+    <div class="section-head" style="background:linear-gradient(135deg,#E91E63,#F48FB1)">💖 礼貌品德 <span class="cap">上限 4 分</span></div>
+    <div id="tasks-manner"></div>
+  </div>
+
+  <!-- 4. 生活 -->
+  <div class="card">
+    <div class="section-head" style="background:linear-gradient(135deg,#43A047,#81C784)">🌱 生活习惯 <span class="cap">上限 5 分</span></div>
+    <div id="tasks-life"></div>
+  </div>
+
+  <!-- 5. ✨ 灵活任务 (NEW) -->
+  <div class="card">
+    <div class="section-head" style="background:linear-gradient(135deg,#F57C00,#FFB74D)">
+      ✨ 今日特别任务
+      <span class="cap">家长自定义</span>
+    </div>
+
+    <!-- 家长添加区 -->
+    <div style="background:#fff8f0;border-radius:12px;padding:12px;margin-bottom:10px;border:1.5px dashed #ffcc80">
+      <div style="font-size:12px;font-weight:700;color:#e65100;margin-bottom:8px">👨‍👩‍👧 家长添加今日特别任务</div>
+      <div class="flex-add-row">
+        <input class="flex-input desc" type="text" id="flexDesc" placeholder="任务描述，例如：弹钢琴30分钟">
+        <input class="flex-input pts-in" type="number" id="flexPts" placeholder="分" min="-10" max="20">
+        <button class="flex-add-btn" onclick="addFlexTask()">+ 添加</button>
+      </div>
+      <div style="font-size:11px;color:#bbb;margin-top:2px">正数=加分，负数=扣分；不计入每日30分上限</div>
+    </div>
+
+    <div id="flex-task-list"><div class="empty-msg" style="padding:12px 0">暂无特别任务，家长可以在上方添加</div></div>
+  </div>
+
+  <!-- 6. 扣分 -->
+  <div class="card">
+    <div class="section-head" style="background:linear-gradient(135deg,#E53935,#EF9A9A)">⚠️ 扣分项目 <span class="cap">当日上限 -4 分</span></div>
+    <div id="tasks-deduct"></div>
+  </div>
+
+  <!-- Approve -->
+  <div class="card" id="approveSection">
+    <div style="font-size:13px;font-weight:700;color:#78909c;margin-bottom:10px">👨‍👩‍👧 家长审核确认后积分生效</div>
+    <button class="approve-btn" onclick="approveToday()">✅ 确认今日积分</button>
+  </div>
+
+</div>
+
+<!-- ════ PAGE: GOAL ════ -->
+<div class="page" id="page-goal">
+  <div class="card goal-hero">
+    <div class="goal-emoji">🗼</div>
+    <div class="goal-title">北京旅行梦想</div>
+    <div class="goal-sub">环球影城 + 长城 · 攒够 5000 分出发！</div>
+  </div>
+  <div class="card">
+    <div class="card-title">🏆 当前进度</div>
+    <div class="progress-wrap" style="height:36px"><div class="progress-fill" id="goalFill" style="width:0%"></div></div>
+    <div class="progress-label"><span id="goalCur">0 分</span><span id="goalPct">0%</span></div>
+  </div>
+  <div class="stats-grid">
+    <div class="stat-box" style="background:#E3F2FD;color:#1565C0"><div class="stat-num" id="statTotal">0</div><div class="stat-label">累计总分</div></div>
+    <div class="stat-box" style="background:#E8F5E9;color:#2E7D32"><div class="stat-num" id="statDays">0</div><div class="stat-label">已记录天数</div></div>
+    <div class="stat-box" style="background:#FFF9C4;color:#F57F17"><div class="stat-num" id="statAvg">0</div><div class="stat-label">近7日日均</div></div>
+    <div class="stat-box" style="background:#FCE4EC;color:#880E4F"><div class="stat-num" id="statLeft">5000</div><div class="stat-label">还差多少分</div></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <div class="card-title">📅 预计达成日期</div>
+    <div class="eta-box">
+      <div class="eta-title">按近7日平均速度计算</div>
+      <div class="eta-date" id="etaDate">—</div>
+      <div class="eta-days" id="etaDays">继续加油！</div>
+    </div>
+  </div>
+  <div class="card"><div class="card-title">🎖️ 成就徽章</div><div class="badge-row" id="badges"></div></div>
+</div>
+
+<!-- ════ PAGE: HISTORY ════ -->
+<div class="page" id="page-history">
+  <div class="card"><div class="card-title">📒 积分明细</div><div id="historyList"></div></div>
+</div>
+
+<!-- ════ PAGE: PARENT ════ -->
+<div class="page" id="page-parent">
+  <div class="card">
+    <div class="card-title">👨‍👩‍👧 家长管理</div>
+
+    <!-- 初始积分 -->
+    <div style="background:#e3f2fd;border-radius:14px;padding:14px;margin-bottom:16px">
+      <div style="font-size:13px;font-weight:700;color:#1565C0;margin-bottom:8px">🔢 修改积分基础值</div>
+      <div style="font-size:12px;color:#78909c;margin-bottom:10px">用于录入之前已累计的积分，或纠正错误</div>
+      <div style="display:flex;gap:8px">
+        <input type="number" id="basePts" class="form-input" placeholder="输入新的总积分数" style="flex:1">
+        <button class="approve-btn" style="width:auto;padding:10px 16px;margin-top:0;font-size:15px" onclick="setBase()">设置</button>
+      </div>
+    </div>
+
+    <!-- 手动加减 -->
+    <div style="margin-bottom:16px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:8px">➕ 手动加减积分</div>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <input type="number" id="manualPts" class="form-input" placeholder="分数（正数加，负数减）" style="flex:1">
+        <input type="text" id="manualNote" class="form-input" placeholder="备注" style="flex:1">
+      </div>
+      <button class="approve-btn" style="background:linear-gradient(135deg,#5C6BC0,#7986CB)" onclick="manualAdjust()">确认调整</button>
+    </div>
+
+    <!-- 孩子姓名 -->
+    <div style="margin-bottom:16px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:8px">✏️ 孩子姓名</div>
+      <div style="display:flex;gap:8px">
+        <input type="text" id="childName" class="form-input" placeholder="孩子的名字" style="flex:1">
+        <button class="approve-btn" style="width:auto;padding:10px 18px;margin-top:0;font-size:15px" onclick="saveName()">保存</button>
+      </div>
+    </div>
+
+    <hr style="border:none;border-top:1px solid #f0f4f8;margin-bottom:16px">
+
+    <!-- 灵活任务模板库 -->
+    <div style="margin-bottom:16px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:4px">📚 特别任务快捷模板</div>
+      <div style="font-size:12px;color:#90a4ae;margin-bottom:10px">点击即可快速添加到今日任务</div>
+      <div id="flexTemplates" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <input type="text" id="tplDesc" class="form-input" placeholder="模板描述" style="flex:2">
+        <input type="number" id="tplPts" class="form-input" placeholder="分" style="flex:1;max-width:70px">
+        <button class="approve-btn" style="width:auto;padding:10px 14px;margin-top:0;font-size:14px;background:linear-gradient(135deg,#F57C00,#FFB74D)" onclick="addTemplate()">+ 保存</button>
+      </div>
+    </div>
+
+    <hr style="border:none;border-top:1px solid #f0f4f8;margin-bottom:16px">
+
+    <div>
+      <div style="font-size:13px;font-weight:700;color:#e53935;margin-bottom:8px">⚠️ 危险操作</div>
+      <button class="approve-btn" style="background:linear-gradient(135deg,#E53935,#EF5350)" onclick="confirmReset()">🗑️ 清空所有数据重新开始</button>
+    </div>
+  </div>
+
+  <div class="card"><div class="card-title">📊 统计</div><div id="statsDetail"></div></div>
+</div>
+
+<!-- Toast & confetti -->
+<div class="toast" id="toast"></div>
+<div class="celebrate" id="celebrate"></div>
+
+<script>
+// ══════════ DATA ══════════
+const GOAL = 5000, DAY_CAP = 30;
+
+const TASKS = {
+  study: [
+    {id:'s1',label:'认真完成学习任务',pts:5},
+    {id:'s2',label:'主动阅读20分钟',pts:3},
+    {id:'s3',label:'书写工整不敷衍',pts:2},
+    {id:'s4',label:'整理桌面与学习用品',pts:2},
+  ],
+  manner: [
+    {id:'m1',label:'礼貌沟通、主动问好',pts:1},
+    {id:'m2',label:'不顶嘴、不无理哭闹',pts:1},
+    {id:'m3',label:'主动关心家人、懂得分享',pts:1},
+    {id:'m4',label:'遵守约定、说话算数',pts:1},
+  ],
+  life: [
+    {id:'l1',label:'按时起床、独立洗漱',pts:1},
+    {id:'l2',label:'按时睡觉、不拖延',pts:1},
+    {id:'l3',label:'自己收拾玩具与物品',pts:1},
+    {id:'l4',label:'自己整理书包',pts:1},
+    {id:'l5',label:'主动承担简单家务',pts:1},
+  ],
+  deduct: [
+    {id:'d1',label:'作业拖延、敷衍',pts:-2},
+    {id:'d2',label:'无理哭闹、乱发脾气',pts:-2},
+    {id:'d3',label:'不礼貌、顶嘴',pts:-1},
+  ],
+};
+const CAP_MAP = {study:12, manner:4, life:5, deduct:-4};
+
+// Built-in template suggestions
+const DEFAULT_TEMPLATES = [
+  {desc:'弹钢琴30分钟',pts:3},
+  {desc:'户外运动1小时',pts:3},
+  {desc:'帮忙做饭',pts:2},
+  {desc:'主动帮助同学',pts:2},
+  {desc:'RAZ阅读英文书',pts:3},
+  {desc:'独立完成课外作业',pts:3},
+  {desc:'整理房间',pts:2},
+  {desc:'考试进步',pts:5},
+];
+
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function loadState() {
+  const r = localStorage.getItem('kids_tracker');
+  if (!r) return {total:0, history:[], childName:'宝贝', templates:[...DEFAULT_TEMPLATES], initialized:false};
+  const s = JSON.parse(r);
+  if (!s.templates) s.templates = [...DEFAULT_TEMPLATES];
+  return s;
+}
+function saveState(s) { localStorage.setItem('kids_tracker', JSON.stringify(s)); }
+function loadToday() {
+  const r = localStorage.getItem('kids_today_'+todayKey());
+  if (!r) return {checked:{}, schoolPts:0, approved:false, flexTasks:[]};
+  const t = JSON.parse(r);
+  if (!t.flexTasks) t.flexTasks = [];
+  return t;
+}
+function saveToday(t) { localStorage.setItem('kids_today_'+todayKey(), JSON.stringify(t)); }
+
+let state = loadState();
+let today = loadToday();
+
+// ══════════ INIT ══════════
+function init() {
+  // Show init modal if first time
+  if (!state.initialized) {
+    document.getElementById('initModal').style.display = 'flex';
+  }
+
+  const d = new Date();
+  document.getElementById('todayDate').textContent = `${d.getMonth()+1}月${d.getDate()}日`;
+
+  renderTasks('study', CAP_MAP.study);
+  renderTasks('manner', CAP_MAP.manner);
+  renderTasks('life', CAP_MAP.life);
+  renderTasks('deduct', CAP_MAP.deduct);
+  renderFlexTasks();
+  renderTemplates();
+
+  document.getElementById('schoolPts').value = today.schoolPts || '';
+  const ni = document.getElementById('childName');
+  if (ni) ni.value = state.childName || '';
+  const bp = document.getElementById('basePts');
+  if (bp) bp.value = state.total || '';
+
+  updateTodayCalc();
+  updateGoalPage();
+  updateHistory();
+  updateStatsDetail();
+  updateTopBar();
+  if (today.approved) showApproved();
+}
+
+function initPoints() {
+  const v = parseInt(document.getElementById('initPts').value) || 0;
+  state.total = Math.max(0, Math.min(5000, v));
+  state.initialized = true;
+  if (v > 0) {
+    state.history.push({date: todayKey(), earn: v, deduct: 0, net: v, bal: state.total, note: '初始录入积分'});
+  }
+  saveState(state);
+  document.getElementById('initModal').style.display = 'none';
+  updateTopBar(); updateGoalPage(); updateHistory();
+  showToast(`已设置初始积分 ${state.total} 分 🎉`);
+  if (state.total >= 1000) confetti();
+}
+
+// ══════════ RENDER TASKS ══════════
+function renderTasks(cat, cap) {
+  const el = document.getElementById('tasks-'+cat);
+  if (!el) return;
+  const isDeduct = cat === 'deduct';
+  el.innerHTML = TASKS[cat].map(t => {
+    const checked = !!today.checked[t.id];
+    const sign = t.pts > 0 ? '+' : '';
+    return `<div class="task-row ${checked?(isDeduct?'deduct':'checked'):''}" id="row-${t.id}" onclick="toggleTask('${t.id}','${cat}',${cap})">
+      <div class="task-check">${checked?'✓':''}</div>
+      <div class="task-label">${t.label}</div>
+      <div class="task-pts ${isDeduct?'neg':''}">${sign}${t.pts}</div>
+    </div>`;
+  }).join('');
+}
+
+function toggleTask(id, cat, cap) {
+  if (today.approved) { showToast('已审核，今日不可修改'); return; }
+  today.checked[id] = !today.checked[id];
+  if (cat !== 'deduct') {
+    const catSum = TASKS[cat].filter(t=>today.checked[t.id]).reduce((a,t)=>a+t.pts,0);
+    if (catSum > cap) { today.checked[id] = false; showToast(`${getCatName(cat)}今日上限 ${cap} 分`); }
+  } else {
+    const dSum = TASKS.deduct.filter(t=>today.checked[t.id]).reduce((a,t)=>a+t.pts,0);
+    if (dSum < cap) { today.checked[id] = false; showToast(`扣分今日上限 ${Math.abs(cap)} 分`); }
+  }
+  saveToday(today); renderTasks(cat, cap); updateTodayCalc();
+}
+function getCatName(cat) { return {study:'学习任务',manner:'礼貌品德',life:'生活习惯'}[cat]||cat; }
+
+function onSchoolChange() {
+  if (today.approved) return;
+  let v = parseInt(document.getElementById('schoolPts').value)||0;
+  v = Math.min(6, Math.max(0, v));
+  today.schoolPts = v;
+  saveToday(today); updateTodayCalc();
+}
+
+// ══════════ FLEX TASKS ══════════
+function renderFlexTasks() {
+  const el = document.getElementById('flex-task-list');
+  if (!today.flexTasks || !today.flexTasks.length) {
+    el.innerHTML = '<div class="empty-msg" style="padding:12px 0">暂无特别任务，家长可以在上方添加</div>';
+    return;
+  }
+  el.innerHTML = today.flexTasks.map((t, i) => {
+    const checked = !!t.checked;
+    const sign = t.pts >= 0 ? '+' : '';
+    const isNeg = t.pts < 0;
+    return `<div class="flex-task-row ${checked?(isNeg?'deduct':'checked'):''}" onclick="toggleFlex(${i})">
+      <div class="task-check">${checked?'✓':''}</div>
+      <div class="task-label">${t.desc}</div>
+      <div class="task-pts ${isNeg?'neg':''}">${sign}${t.pts}</div>
+      ${!today.approved ? `<button class="flex-del" onclick="event.stopPropagation();delFlex(${i})">✕</button>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function addFlexTask() {
+  if (today.approved) { showToast('今日已审核'); return; }
+  const desc = document.getElementById('flexDesc').value.trim();
+  const pts = parseInt(document.getElementById('flexPts').value);
+  if (!desc) { showToast('请输入任务描述'); return; }
+  if (isNaN(pts) || pts === 0) { showToast('请输入分数'); return; }
+  today.flexTasks.push({desc, pts, checked: false});
+  saveToday(today); renderFlexTasks(); updateTodayCalc();
+  document.getElementById('flexDesc').value = '';
+  document.getElementById('flexPts').value = '';
+  showToast(`已添加：${desc} (${pts>0?'+':''}${pts}分)`);
+}
+
+function toggleFlex(i) {
+  if (today.approved) { showToast('已审核，今日不可修改'); return; }
+  today.flexTasks[i].checked = !today.flexTasks[i].checked;
+  saveToday(today); renderFlexTasks(); updateTodayCalc();
+}
+
+function delFlex(i) {
+  if (today.approved) return;
+  today.flexTasks.splice(i, 1);
+  saveToday(today); renderFlexTasks(); updateTodayCalc();
+}
+
+// ══════════ TEMPLATES ══════════
+function renderTemplates() {
+  const el = document.getElementById('flexTemplates');
+  if (!el) return;
+  el.innerHTML = state.templates.map((t, i) =>
+    `<div style="display:inline-flex;align-items:center;gap:4px;background:#fff3e0;border:1.5px solid #ffcc80;border-radius:20px;padding:5px 12px;font-size:13px;cursor:pointer" onclick="applyTemplate(${i})">
+      <span>${t.desc}</span>
+      <span style="color:#F57C00;font-weight:700;font-family:'Nunito',sans-serif">${t.pts>0?'+':''}${t.pts}</span>
+      <button onclick="event.stopPropagation();delTemplate(${i})" style="background:none;border:none;color:#ffab91;cursor:pointer;font-size:14px;padding:0 0 0 2px">✕</button>
+    </div>`
+  ).join('');
+}
+
+function applyTemplate(i) {
+  if (today.approved) { showToast('今日已审核'); return; }
+  const t = state.templates[i];
+  today.flexTasks.push({desc: t.desc, pts: t.pts, checked: false});
+  saveToday(today); renderFlexTasks(); updateTodayCalc();
+  showPage('today', document.querySelector('.nav-btn.active'));
+  showToast(`已添加：${t.desc}`);
+}
+
+function addTemplate() {
+  const desc = document.getElementById('tplDesc').value.trim();
+  const pts = parseInt(document.getElementById('tplPts').value);
+  if (!desc || isNaN(pts) || pts === 0) { showToast('请填写模板描述和分数'); return; }
+  state.templates.push({desc, pts});
+  saveState(state); renderTemplates();
+  document.getElementById('tplDesc').value = '';
+  document.getElementById('tplPts').value = '';
+  showToast('模板已保存');
+}
+
+function delTemplate(i) {
+  state.templates.splice(i, 1);
+  saveState(state); renderTemplates();
+}
+
+// ══════════ CALC ══════════
+function calcToday() {
+  let earn = 0;
+  ['study','manner','life'].forEach(cat => {
+    TASKS[cat].forEach(t => { if (today.checked[t.id]) earn += t.pts; });
+  });
+  earn += (today.schoolPts || 0);
+  let deduct = 0;
+  TASKS.deduct.forEach(t => { if (today.checked[t.id]) deduct += t.pts; });
+  // flex tasks (not subject to 30-cap — bonus/penalty system)
+  let flexNet = 0;
+  (today.flexTasks || []).forEach(t => { if (t.checked) flexNet += t.pts; });
+  let base = Math.max(0, earn + deduct);
+  base = Math.min(base, DAY_CAP);
+  const net = base + flexNet; // flex can push beyond cap (intentional)
+  return {earn, deduct, flexNet, net};
+}
+
+function updateTodayCalc() {
+  const {net} = calcToday();
+  document.getElementById('todayPts').textContent = net;
+  const projected = state.total + (today.approved ? 0 : net);
+  const pct = Math.min(100, projected / GOAL * 100).toFixed(1);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressCur').textContent = projected + ' 分';
+  updateTopBar();
+}
+
+function updateTopBar() {
+  document.getElementById('topTotal').textContent = state.total + ' 分';
+}
+
+// ══════════ APPROVE ══════════
+function approveToday() {
+  const {earn, deduct, flexNet, net} = calcToday();
+  const existing = state.history.find(h => h.date === todayKey() && !h.note);
+  if (existing) { showToast('今日已审核'); return; }
+  state.total = Math.max(0, state.total + net);
+  state.history.push({
+    date: todayKey(),
+    earn: earn + (today.schoolPts||0) + (flexNet > 0 ? flexNet : 0),
+    deduct: Math.abs(deduct) + (flexNet < 0 ? Math.abs(flexNet) : 0),
+    net,
+    bal: state.total,
+    flexNote: today.flexTasks.filter(t=>t.checked).map(t=>t.desc).join('、')
+  });
+  today.approved = true;
+  saveState(state); saveToday(today);
+  showApproved(); updateTodayCalc(); updateGoalPage(); updateHistory(); updateTopBar();
+  showToast(`🎉 +${net} 分！累计 ${state.total} 分`);
+  if (net >= 20) confetti();
+}
+
+function showApproved() {
+  const sec = document.getElementById('approveSection');
+  if (!sec) return;
+  const {net} = calcToday();
+  sec.innerHTML = `<div class="approved-badge">✅ 今日积分已审核确认！共 +${net} 分</div>`;
+}
+
+// ══════════ GOAL PAGE ══════════
+function updateGoalPage() {
+  const total = state.total;
+  const pct = Math.min(100, total/GOAL*100);
+  document.getElementById('goalFill').style.width = pct+'%';
+  document.getElementById('goalCur').textContent = total+' 分';
+  document.getElementById('goalPct').textContent = pct.toFixed(1)+'%';
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statDays').textContent = state.history.filter(h=>!h.note||h.note!=='初始录入积分').length;
+  document.getElementById('statLeft').textContent = Math.max(0, GOAL-total);
+  const last7 = state.history.filter(h=>h.net>0).slice(-7);
+  const avg7 = last7.length ? (last7.reduce((a,h)=>a+h.net,0)/last7.length).toFixed(1) : 0;
+  document.getElementById('statAvg').textContent = avg7;
+  const etaEl = document.getElementById('etaDate'), etaDayEl = document.getElementById('etaDays');
+  if (avg7 > 0 && total < GOAL) {
+    const daysLeft = Math.ceil((GOAL-total)/avg7);
+    const eta = new Date(); eta.setDate(eta.getDate()+daysLeft);
+    etaEl.textContent = `${eta.getMonth()+1}月${eta.getDate()}日`;
+    etaDayEl.textContent = `还需约 ${daysLeft} 天，加油！🚀`;
+  } else if (total >= GOAL) {
+    etaEl.textContent = '已达成！🎉'; etaDayEl.textContent = '恭喜！可以去北京啦！';
+  } else { etaEl.textContent = '—'; etaDayEl.textContent = '开始记录后自动计算'; }
+  const badges = [];
+  if (total >= 100) badges.push('🌟 百分达人');
+  if (total >= 500) badges.push('💪 五百精英');
+  if (total >= 1000) badges.push('🏅 千分选手');
+  if (total >= 2000) badges.push('🥈 两千壮士');
+  if (total >= 3000) badges.push('🥇 三千英雄');
+  if (total >= 5000) badges.push('🏆 传奇冠军');
+  if (state.history.length >= 7) badges.push('📅 坚持一周');
+  if (state.history.length >= 30) badges.push('📆 坚持一个月');
+  const streak = getStreak();
+  if (streak >= 5) badges.push(`🔥 连续${streak}天`);
+  document.getElementById('badges').innerHTML = badges.length
+    ? badges.map(b=>`<div class="badge">${b}</div>`).join('')
+    : '<div style="color:#90a4ae;font-size:14px">完成更多任务解锁徽章！</div>';
+}
+
+function getStreak() {
+  if (!state.history.length) return 0;
+  const sorted = [...state.history].sort((a,b)=>b.date.localeCompare(a.date));
+  let streak = 1;
+  for (let i=1;i<sorted.length;i++) {
+    const diff = (new Date(sorted[i-1].date)-new Date(sorted[i].date))/(864e5);
+    if (diff===1) streak++; else break;
+  }
+  return streak;
+}
+
+// ══════════ HISTORY ══════════
+function updateHistory() {
+  const el = document.getElementById('historyList');
+  if (!el) return;
+  if (!state.history.length) { el.innerHTML='<div class="empty-msg">暂无记录</div>'; return; }
+  const sorted = [...state.history].sort((a,b)=>b.date.localeCompare(a.date));
+  el.innerHTML = sorted.map(h=>`
+    <div class="hist-row">
+      <div>
+        <div class="hist-date">${h.date}</div>
+        ${h.note?`<div class="hist-note">${h.note}</div>`:''}
+        ${h.flexNote?`<div class="hist-note">✨ ${h.flexNote}</div>`:''}
+      </div>
+      <div style="text-align:center">
+        <span class="hist-earn">+${h.earn||0}</span>
+        ${h.deduct?`<span class="hist-deduct"> -${h.deduct}</span>`:''}
+      </div>
+      <div style="text-align:right">
+        <div class="hist-bal">${h.net} 分</div>
+        <div style="font-size:11px;color:#90a4ae">累计 ${h.bal}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ══════════ PARENT ══════════
+function setBase() {
+  const v = parseInt(document.getElementById('basePts').value);
+  if (isNaN(v) || v < 0) { showToast('请输入有效积分'); return; }
+  if (!confirm(`确认将总积分设置为 ${v} 分？`)) return;
+  state.total = v;
+  state.initialized = true;
+  saveState(state);
+  updateTopBar(); updateGoalPage();
+  showToast(`总积分已设置为 ${v} 分`);
+}
+
+function manualAdjust() {
+  const v = parseInt(document.getElementById('manualPts').value);
+  const note = document.getElementById('manualNote').value || '家长调整';
+  if (isNaN(v)||v===0) { showToast('请输入有效分数'); return; }
+  state.total = Math.max(0, state.total+v);
+  state.history.push({date:todayKey(), earn:v>0?v:0, deduct:v<0?Math.abs(v):0, net:v, bal:state.total, note});
+  saveState(state);
+  updateTopBar(); updateGoalPage(); updateHistory();
+  document.getElementById('manualPts').value='';
+  document.getElementById('manualNote').value='';
+  showToast(`已调整 ${v>0?'+':''}${v} 分，合计 ${state.total} 分`);
+}
+
+function saveName() {
+  const v = document.getElementById('childName').value.trim();
+  if (!v) return;
+  state.childName = v; saveState(state); showToast('名字已保存 ✓');
+}
+
+function confirmReset() {
+  if (confirm('确定要清空所有数据吗？此操作不可恢复！')) { localStorage.clear(); location.reload(); }
+}
+
+function updateStatsDetail() {
+  const el = document.getElementById('statsDetail');
+  if (!el||!state.history.length) { if(el) el.innerHTML='<div class="empty-msg">暂无数据</div>'; return; }
+  const all = state.history;
+  const totalEarn = all.reduce((a,h)=>a+(h.earn||0),0);
+  const totalDeduct = all.reduce((a,h)=>a+(h.deduct||0),0);
+  const valid = all.filter(h=>h.net>0);
+  const best = valid.length ? valid.reduce((a,h)=>h.net>a.net?h:a, valid[0]) : null;
+  el.innerHTML = `
+    <div class="hist-row"><div>总获得</div><div class="hist-earn">+${totalEarn}</div></div>
+    <div class="hist-row"><div>总扣除</div><div class="hist-deduct">-${totalDeduct}</div></div>
+    <div class="hist-row"><div>记录条数</div><div style="font-weight:700">${all.length}</div></div>
+    ${best?`<div class="hist-row"><div>最佳单日</div><div class="hist-bal">${best.net}分（${best.date}）</div></div>`:''}
+    <div class="hist-row"><div>连续记录</div><div style="font-weight:700">${getStreak()} 天 🔥</div></div>`;
+}
+
+// ══════════ UI HELPERS ══════════
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name==='goal') updateGoalPage();
+  if (name==='history') updateHistory();
+  if (name==='parent') { updateStatsDetail(); renderTemplates(); }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+function confetti() {
+  const el = document.getElementById('celebrate'); el.innerHTML='';
+  const colors = ['#FFD600','#4fc3f7','#66BB6A','#E91E63','#AB47BC','#FF7043'];
+  for (let i=0;i<40;i++) {
+    const c = document.createElement('div'); c.className='confetti';
+    c.style.cssText = `left:${Math.random()*100}vw;background:${colors[Math.floor(Math.random()*colors.length)]};animation-duration:${1.5+Math.random()*2}s;animation-delay:${Math.random()*.5}s;width:${8+Math.random()*10}px;height:${8+Math.random()*10}px;`;
+    el.appendChild(c);
+  }
+  setTimeout(()=>el.innerHTML='', 3500);
+}
+
+init();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(r => console.log('SW registered'))
+      .catch(e => console.log('SW error', e));
+  });
+}
+</script>
+</body>
+</html>
